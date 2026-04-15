@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import { LeakController } from '../controllers/leak.controller';
+import { authenticate } from '../middleware/auth.middleware';
+import { upload } from '../config/multer.config';
+
+const router = Router();
+
+// Public-facing Webhook for Twilio/WhatsApp Integration
+// In production, you would authenticate this using Twilio request signatures
+router.post('/whatsapp/webhook', LeakController.whatsappWebhook);
+
+// Internal Endpoints are strongly authenticated before reaching the upload parser
+router.use(authenticate);
+
+router.post('/', upload.single('photo'), LeakController.createLeak);
+router.get('/', LeakController.getLeaks);
+router.get('/my', LeakController.getMyLeaks);
+router.get('/:id', LeakController.getLeakById);
+router.post('/:id/upvote', LeakController.upvoteLeak);
+
+export default router;
