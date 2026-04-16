@@ -115,9 +115,9 @@ export const Login: React.FC = () => {
               >
                 <form onSubmit={handleSendOTP} className="space-y-5">
                   <Input
-                    label="Email or Phone Number"
+                    label="Email"
                     type="text"
-                    placeholder="Enter your email or phone"
+                    placeholder="Enter your email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     error={error}

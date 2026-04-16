@@ -48,6 +48,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/leaks', leakRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
+// Public WhatsApp Webhook Redirect/Alias for convenience
+app.all('/whatsapp/webhook', (req, res) => {
+  res.redirect(307, '/api/leaks/whatsapp/webhook');
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });

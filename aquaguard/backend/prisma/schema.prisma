@@ -77,7 +77,7 @@ model Leak {
   landmark          String?
 
   // Media
-  photoUrl          String
+  photoUrl          String?
   photoHash         String?
   exifData          Json?
 

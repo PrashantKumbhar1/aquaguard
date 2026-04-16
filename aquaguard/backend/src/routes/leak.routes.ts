@@ -6,8 +6,7 @@ import { upload } from '../config/multer.config';
 const router = Router();
 
 // Public-facing Webhook for Twilio/WhatsApp Integration
-// In production, you would authenticate this using Twilio request signatures
-router.post('/whatsapp/webhook', LeakController.whatsappWebhook);
+router.all('/whatsapp/webhook', LeakController.whatsappWebhook);
 
 // Internal Endpoints are strongly authenticated before reaching the upload parser
 router.use(authenticate);
@@ -17,5 +16,7 @@ router.get('/', LeakController.getLeaks);
 router.get('/my', LeakController.getMyLeaks);
 router.get('/:id', LeakController.getLeakById);
 router.post('/:id/upvote', LeakController.upvoteLeak);
+router.post('/:id/comment', LeakController.addComment);
+router.patch('/:id/status', LeakController.updateStatus);
 
 export default router;

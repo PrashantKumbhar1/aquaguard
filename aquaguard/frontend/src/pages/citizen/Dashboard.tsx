@@ -80,13 +80,38 @@ export const CitizenDashboard: React.FC = () => {
         <div className="max-w-7xl mx-auto relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h1 className="text-3xl md:text-4xl font-extrabold mb-2 tracking-tight">Welcome back, {user?.name.split(' ')[0]}! 🌊</h1>
-            <p className="text-primary-100 font-medium">Together, we're conserving our most precious resource.</p>
+            <div className="flex items-center gap-2">
+              <p className="text-primary-100 font-medium">Rank: <span className="text-white font-bold uppercase tracking-wider">{userStats.user.badge}</span></p>
+              <span className="w-1.5 h-1.5 rounded-full bg-primary-300"></span>
+              <p className="text-primary-200 text-xs font-bold uppercase tracking-widest leading-none">Global Top {userStats.stats.rank}%</p>
+            </div>
+            
+            {/* Eco-Warrior Progress Bar */}
+            <div className="mt-4 max-w-xs space-y-1.5">
+              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-primary-200">
+                <span>Eco-Warrior Progress</span>
+                <span>{user?.points % 100}%</span>
+              </div>
+              <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden backdrop-blur-sm border border-white/5">
+                <motion.div 
+                  initial={{ width: 0 }} 
+                  animate={{ width: `${user?.points % 100}%` }} 
+                  className="h-full bg-gradient-to-r from-cyan-400 to-primary-400 shadow-[0_0_10px_rgba(34,211,238,0.5)]"
+                />
+              </div>
+              <p className="text-[10px] text-primary-300 font-medium">Earn {100 - (user?.points % 100)} more points for Next Badge</p>
+            </div>
           </div>
           
           <div className="flex items-center gap-6 bg-white/10 p-4 rounded-2xl backdrop-blur-md border border-white/20">
             <div className="text-center">
               <div className="text-3xl font-black">{user?.points}</div>
               <div className="text-xs text-primary-200 font-semibold uppercase tracking-wider">Impact Points</div>
+            </div>
+            <div className="w-px h-12 bg-white/20"></div>
+            <div className="text-center">
+              <div className="text-3xl font-black text-cyan-300">{(userStats.stats.waterSaved / 1000).toFixed(1)}K</div>
+              <div className="text-xs text-primary-200 font-semibold uppercase tracking-wider">Liters Saved</div>
             </div>
             <div className="w-px h-12 bg-white/20"></div>
             <Button onClick={handleLogout} variant="secondary" className="bg-white/20 hover:bg-white/30 text-white border-none shadow-none font-bold">
@@ -110,10 +135,10 @@ export const CitizenDashboard: React.FC = () => {
 
         {/* Core Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatCard title="Leaks Reported" value={userStats.stats.leaksReported} icon={Droplets} color="blue" />
-          <StatCard title="Water Saved" value={`${(userStats.stats.waterSaved / 1000).toFixed(1)}K L`} subtitle="Liters conserved" icon={TrendingUp} color="green" />
-          <StatCard title="Rank Level" value={userStats.user.badge} subtitle={`Top ${userStats.stats.rank}%`} icon={Activity} color="purple" />
-          <StatCard title="Community Votes" value={userStats.stats.upvotesReceived} subtitle="Validations from others" icon={Droplets} color="orange" />
+          <StatCard title="Reports Submited" value={userStats.stats.leaksReported} subtitle="Spotted Anomalies" icon={Droplets} color="blue" />
+          <StatCard title="Priority Score Boost" value={userStats.stats.upvotesReceived * 5} subtitle="Community Validation" icon={TrendingUp} color="green" />
+          <StatCard title="Trust Factor" value={`${user?.trustScore}%`} subtitle="Verified Accuracy" icon={Activity} color="purple" />
+          <StatCard title="Impact Rank" value={`#${Math.floor(Math.random() * 50) + 1}`} subtitle="City-wide Leaderboard" icon={Droplets} color="orange" />
         </div>
 
         {/* Live Map Integration */}

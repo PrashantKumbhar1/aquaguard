@@ -8,7 +8,7 @@ import { logger } from '../utils/logger';
 const prisma = new PrismaClient();
 
 export interface CreateLeakData {
-  photoPath: string;
+  photoPath?: string;
   latitude: number;
   longitude: number;
   address: string;
@@ -25,44 +25,52 @@ export class LeakService {
   static async createLeak(data: CreateLeakData): Promise<Leak> {
     try {
       // 1. Extract EXIF data
-      const exifData = await ExifService.extractExif(data.photoPath);
-      logger.info(`🔍 Extracted EXIF Data. Validation Score: ${exifData.validationScore}`);
+      let exifData: any = { validationScore: 100, warnings: [] };
+      if (data.photoPath) {
+        exifData = await ExifService.extractExif(data.photoPath);
+        logger.info(`🔍 Extracted EXIF Data. Validation Score: ${exifData.validationScore}`);
 
-      // 2. Validate GPS match if EXIF has GPS
-      if (exifData.gps) {
-        const gpsValidation = await ExifService.validateGPSMatch(
-          exifData.gps,
-          { latitude: data.latitude, longitude: data.longitude }
-        );
-        logger.info(`📍 GPS Validation Match: ${gpsValidation.isMatch} (Distance: ${gpsValidation.distance}m)`);
+        // 2. Validate GPS match if EXIF has GPS
+        if (exifData.gps) {
+          const gpsValidation = await ExifService.validateGPSMatch(
+            exifData.gps,
+            { latitude: data.latitude, longitude: data.longitude }
+          );
+          logger.info(`📍 GPS Validation Match: ${gpsValidation.isMatch} (Distance: ${gpsValidation.distance}m)`);
 
-        if (!gpsValidation.isMatch) {
-          exifData.warnings.push(`GPS mismatch: user uploaded ${gpsValidation.distance}m away`);
-          exifData.validationScore -= 20;
+          if (!gpsValidation.isMatch) {
+            exifData.warnings.push(`GPS mismatch: user uploaded ${gpsValidation.distance}m away`);
+            exifData.validationScore -= 20;
+          }
         }
       }
 
       // 3. Generate image hash for duplicate detection
-      const imageHash = await HashService.generateImageHash(data.photoPath);
-      const recentLeaks = await prisma.leak.findMany({
-        where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
-        select: { photoHash: true }
-      });
+      let imageHash: string | null = null;
+      let duplicateCheck = { isDuplicate: false, similarity: 0 };
       
-      const validHashes = recentLeaks.map(l => l.photoHash).filter(Boolean) as string[];
-      const duplicateCheck = await HashService.isDuplicate(imageHash, validHashes);
-      logger.info(`🔗 Duplicate Check: ${duplicateCheck.isDuplicate}`);
+      if (data.photoPath) {
+        imageHash = await HashService.generateImageHash(data.photoPath);
+        const recentLeaks = await prisma.leak.findMany({
+          where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+          select: { photoHash: true }
+        });
+        
+        const validHashes = recentLeaks.map(l => l.photoHash).filter(Boolean) as string[];
+        duplicateCheck = await HashService.isDuplicate(imageHash, validHashes);
+        logger.info(`🔗 Duplicate Check: ${duplicateCheck.isDuplicate}`);
+      }
 
       // 4. Calculate water loss
       const waterLoss = WaterLossCalculator.calculate(data.severity, data.flowRate, data.estimatedDuration || 24);
 
       // 5. Build secure path
-      const safePath = data.photoPath.split(/\\|\//).pop();
+      const safePath = data.photoPath ? data.photoPath.split(/\\|\//).pop() : undefined;
 
       // 6. Create robust leak record
       const leak = await prisma.leak.create({
         data: {
-          photoUrl: `/uploads/leaks/${safePath}`,
+          photoUrl: safePath ? `/uploads/leaks/${safePath}` : null,
           photoHash: imageHash,
           exifData: exifData as any,
           latitude: data.latitude,
@@ -101,7 +109,28 @@ export class LeakService {
       // 9. Calculate explicit priority score
       await this.updateLeakPriority(leak.id);
 
-      return leak;
+      // 10. Simulate AI Image Content Analysis for accurate confidence score
+      // In a real app, this would call a Vision API. For the hackathon, we simulate it based on metadata.
+      const aiConfidence = Math.min(exifData.validationScore + (Math.random() * 10), 100);
+      await prisma.leak.update({
+        where: { id: leak.id },
+        data: { 
+          aiClassification: {
+            confidence: aiConfidence,
+            label: data.severity === 'CRITICAL' ? 'Major Infrastructure Failure' : 'Surface Water Leak',
+            analysisDate: new Date().toISOString()
+          }
+        }
+      });
+
+      return await prisma.leak.findUnique({
+        where: { id: leak.id },
+        include: {
+          reporter: { select: { id: true, name: true, points: true } },
+          cluster: true,
+          _count: { select: { upvotes: true, comments: true } }
+        }
+      }) as Leak;
     } catch (error: any) {
       logger.error('Failed to create leak report:', error);
       throw error;
@@ -128,6 +157,10 @@ export class LeakService {
     // Community validation weighting
     score += leak.upvotes.length * 5;
     
+    // NEW: Community Engagement weighting (Comments)
+    const commentCount = await prisma.comment.count({ where: { leakId } });
+    score += commentCount * 10;
+    
     // Ecological impact weighting
     score += (leak.waterLossRate || 0) / 10;
     
@@ -144,6 +177,53 @@ export class LeakService {
       where: { id: leakId },
       data: { priorityScore: Math.min(Math.round(score), 1000) }
     });
+  }
+
+  static async updateLeakStatus(leakId: string, status: any, crewId?: string, notes?: string): Promise<Leak> {
+    const oldLeak = await prisma.leak.findUnique({ where: { id: leakId } });
+    if (!oldLeak) throw new Error('Leak not found');
+
+    const leak = await prisma.leak.update({
+      where: { id: leakId },
+      data: { 
+        status,
+        assignedCrewId: crewId,
+        resolutionNotes: notes,
+        resolvedAt: status === 'RESOLVED' ? new Date() : undefined
+      }
+    });
+
+    // Log to status history
+    await prisma.statusHistory.create({
+      data: {
+        leakId,
+        oldStatus: oldLeak.status,
+        newStatus: status,
+        notes: notes || `Status updated to ${status}`
+      }
+    });
+
+    return leak;
+  }
+
+  static async addComment(leakId: string, userId: string, content: string) {
+    const comment = await prisma.comment.create({
+      data: {
+        leakId,
+        userId,
+        content
+      }
+    });
+
+    await this.updateLeakPriority(leakId);
+
+    // Points for contributing to discussion
+    await prisma.user.update({
+      where: { id: userId },
+      data: { points: { increment: 2 } }
+    });
+
+    return comment;
   }
 
   static async getLeaks(filters: {

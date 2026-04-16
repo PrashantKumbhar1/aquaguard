@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Medal, Droplets, Award, Star, Flame, Shield, Target } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Trophy, Droplets, Star, Flame, Shield, Target, Users } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { api } from '../../services/api';
 

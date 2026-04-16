@@ -76,47 +76,60 @@ export const LeakDetail: React.FC = () => {
   const severity = severityColors[leak.severity] || severityColors.MODERATE;
   const status = statusColors[leak.status] || statusColors.REPORTED;
 
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const BASE_URL = API_URL.replace('/api', '');
+  const imageUrl = leak.photoUrl ? (leak.photoUrl.startsWith('http') ? leak.photoUrl : `${BASE_URL}${leak.photoUrl}`) : null;
+
   return (
     <div className="min-h-screen bg-gray-50 pb-24 md:pb-8">
-      {/* Photo Hero */}
-      <div className="relative h-72 md:h-96 bg-gray-200">
-        <img
-          src={`http://localhost:5000${leak.photoUrl}`}
-          alt="Leak evidence"
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1541888086925-0c770f612d99?q=80&w=800&auto=format&fit=crop';
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
-        
-        <div className="absolute top-4 left-4 flex gap-2">
-          <button onClick={() => navigate(-1)} className="p-2 bg-black/30 backdrop-blur-sm text-white rounded-full hover:bg-black/50 transition">
+      {/* Photo Hero Section */}
+      {imageUrl && (
+        <div className="w-full h-[300px] md:h-[450px] relative overflow-hidden shadow-xl">
+          <img 
+            src={imageUrl} 
+            alt={leak.address} 
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-50 via-transparent to-transparent"></div>
+          
+          <button 
+            onClick={() => navigate(-1)} 
+            className="absolute top-6 left-6 p-3 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-2xl text-white transition-all hover:scale-105 shadow-xl border border-white/20"
+          >
             <ArrowLeft size={20} />
           </button>
         </div>
-        
-        <div className="absolute top-4 right-4 flex gap-2">
-          <span className={`px-3 py-1.5 rounded-full text-xs font-extrabold uppercase ${severity.bg} ${severity.text} border ${severity.border}`}>
-            {leak.severity}
-          </span>
-          <span className={`px-3 py-1.5 rounded-full text-xs font-extrabold uppercase ${status.bg} ${status.text}`}>
-            {leak.status.replace('_', ' ')}
-          </span>
-        </div>
-        
-        <div className="absolute bottom-4 left-4 right-4 text-white">
-          <div className="flex items-start gap-2">
-            <MapPin size={18} className="text-blue-300 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-lg font-bold drop-shadow-lg">{leak.address}</p>
-              {leak.landmark && <p className="text-sm text-gray-200 mt-0.5">Near {leak.landmark}</p>}
+      )}
+
+      <div className={`max-w-3xl mx-auto px-4 ${imageUrl ? '-mt-16' : 'pt-8'} relative z-10`}>
+        {/* Header Section */}
+        <div className="mb-6 flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            {!imageUrl && (
+              <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-gray-800 transition-colors">
+                <ArrowLeft size={18} /> Back to Dashboard
+              </button>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <span className={`px-3 py-1.5 rounded-full text-xs font-extrabold uppercase ${severity.bg} ${severity.text} border ${severity.border}`}>
+                {leak.severity}
+              </span>
+              <span className={`px-3 py-1.5 rounded-full text-xs font-extrabold uppercase ${status.bg} ${status.text}`}>
+                {leak.status.replace('_', ' ')}
+              </span>
             </div>
           </div>
+          
+          <div className="flex items-start gap-3">
+             <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center shrink-0">
+                <MapPin size={24} className="text-primary-600" />
+             </div>
+             <div>
+                <h1 className="text-2xl font-black text-gray-900 tracking-tight leading-tight">{leak.address}</h1>
+                {leak.landmark && <p className="text-sm text-gray-400 font-bold uppercase tracking-widest mt-1">Near {leak.landmark}</p>}
+             </div>
+          </div>
         </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 -mt-6 relative z-10">
         {/* Action Bar */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4 mb-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -232,6 +245,73 @@ export const LeakDetail: React.FC = () => {
           </div>
         )}
         
+        {/* Comments Section */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+          <h3 className="text-base font-extrabold text-gray-800 mb-6 flex items-center gap-2">
+            <MessageSquare size={18} className="text-primary-500" /> Community Discussion
+          </h3>
+          
+          {/* Post Comment */}
+          <div className="flex gap-3 mb-8">
+            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-400 shrink-0">
+              {user?.name?.charAt(0) || '?'}
+            </div>
+            <div className="flex-1 flex gap-2">
+              <input 
+                type="text" 
+                placeholder="Add to the intelligence gathering..."
+                id="comment-input"
+                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm font-medium focus:ring-2 focus:ring-primary-500 outline-none transition-all"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    const input = e.currentTarget;
+                    api.post(`/leaks/${id}/comment`, { content: input.value }).then(() => {
+                      input.value = '';
+                      fetchLeak();
+                    });
+                  }
+                }}
+              />
+              <Button 
+                onClick={() => {
+                  const input = document.getElementById('comment-input') as HTMLInputElement;
+                  api.post(`/leaks/${id}/comment`, { content: input.value }).then(() => {
+                    input.value = '';
+                    fetchLeak();
+                  });
+                }}
+                className="px-6 py-2 rounded-xl text-xs font-bold"
+              >
+                Post
+              </Button>
+            </div>
+          </div>
+
+          {/* Comment List */}
+          <div className="space-y-6">
+            {leak.comments?.length > 0 ? (
+              leak.comments.map((comment: any) => (
+                <div key={comment.id} className="flex gap-4 group">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center font-black text-slate-500 shadow-sm shrink-0">
+                    {comment.user?.name?.charAt(0) || '?'}
+                  </div>
+                  <div className="flex-1 bg-slate-50/50 p-4 rounded-2xl border border-transparent group-hover:border-slate-100 transition-all">
+                    <div className="flex justify-between items-center mb-1">
+                      <p className="font-bold text-gray-900 text-sm">{comment.user?.name || 'Guardian'}</p>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">{formatDistanceToNow(new Date(comment.createdAt))} ago</p>
+                    </div>
+                    <p className="text-sm text-gray-600 font-medium leading-relaxed">{comment.content}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-10">
+                <p className="text-slate-400 text-sm italic font-medium">No intelligence reports for this sector yet.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Flagged Warning */}
         {leak.isFlagged && (
           <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 mb-6 flex items-start gap-3">

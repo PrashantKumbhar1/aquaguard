@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, MapPin, AlertCircle, CheckCircle2, ArrowLeft, Image as ImageIcon, Mic, MicOff } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Button } from '../../components/shared/Button';
 import { Input } from '../../components/shared/Input';
@@ -97,14 +97,19 @@ export const ReportLeak: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!image || !location) return;
+    if (!location) {
+      setError('Location access is required for reporting.');
+      return;
+    }
     
     setIsSubmitting(true);
     setError('');
 
     try {
       const data = new FormData();
-      data.append('photo', image);
+      if (image) {
+        data.append('photo', image);
+      }
       data.append('latitude', location.latitude.toString());
       data.append('longitude', location.longitude.toString());
       data.append('address', formData.address);
@@ -225,13 +230,23 @@ export const ReportLeak: React.FC = () => {
                   <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
                   <input ref={galleryInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
 
-                  <div className="mt-6 bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5"><AlertCircle size={14}/> AI Fraud Shield Guidelines</p>
-                    <ul className="text-xs text-slate-600 space-y-2 font-medium">
-                      <li className="flex gap-2"><span className="text-green-500">✓</span> Avoid generic screenshots (our system flags them).</li>
-                      <li className="flex gap-2"><span className="text-green-500">✓</span> Keep location metadata (EXIF) active if possible.</li>
-                    </ul>
-                  </div>
+                    <div className="flex flex-col gap-3">
+                      <div className="mt-6 bg-slate-50 rounded-2xl p-4 border border-slate-100 mb-2">
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5"><AlertCircle size={14}/> Reporting Guidelines</p>
+                        <ul className="text-xs text-slate-600 space-y-2 font-medium">
+                          <li className="flex gap-2"><span className="text-green-500">✓</span> Photos help authorities but are optional.</li>
+                          <li className="flex gap-2"><span className="text-green-500">✓</span> Real-time GPS is required for response teams.</li>
+                        </ul>
+                      </div>
+                      
+                      <Button 
+                        onClick={() => { setStep(2); getLocation(); }} 
+                        variant="secondary" 
+                        className="w-full py-4 rounded-xl font-bold bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      >
+                        Skip Photo & Provide GPS
+                      </Button>
+                    </div>
                 </div>
               ) : (
                 <div className="space-y-5">

@@ -158,22 +158,35 @@ export const Map: React.FC<MapProps> = ({
     });
 
     clusters.forEach(cluster => {
+      // 1. Cluster Circle (Radius visualization)
+      const radius = (cluster as any).radius || 500;
+      L.circle(cluster.position, {
+        radius,
+        color: '#0091ea',
+        fillColor: '#00b0ff',
+        fillOpacity: 0.1,
+        weight: 1,
+        dashArray: '5, 10'
+      }).addTo(markersLayerRef.current!);
+
+      // 2. Cluster Marker (Icon)
       const icon = L.divIcon({
         className: 'custom-cluster',
         html: `
           <div style="
-            background: linear-gradient(135deg, #0091ea 0%, #006db3 100%);
+            background: linear-gradient(135deg, #001e3c 0%, #006db3 100%);
             width: 44px;
             height: 44px;
             border-radius: 50%;
             border: 3px solid white;
-            box-shadow: 0 4px 12px rgba(0,145,234,0.4);
+            box-shadow: 0 4px 20px rgba(0,145,234,0.6);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 800;
+            font-weight: 900;
             color: white;
             font-size: 16px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
           ">
             ${cluster.count}
           </div>
@@ -184,8 +197,10 @@ export const Map: React.FC<MapProps> = ({
 
       const clusterMarker = L.marker(cluster.position, { icon })
         .bindPopup(`
-          <div style="text-align: center; padding: 4px;">
-            <div style="font-weight: bold; font-size: 14px;">Cluster of ${cluster.count} leaks</div>
+          <div style="text-align: center; padding: 12px; font-family: 'Inter', sans-serif;">
+            <div style="font-[900]; font-size: 16px; color: #007bb2; margin-bottom: 4px;">HOT ZONE DETECTED</div>
+            <div style="font-weight: 700; font-size: 14px; color: #4b5563;">${cluster.count} Active Leaks in Quadrant</div>
+            <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 8px;">Radius: ${radius}m Coverage</div>
           </div>
         `);
 

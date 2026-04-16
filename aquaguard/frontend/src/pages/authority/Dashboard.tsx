@@ -2,9 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   AlertTriangle, CheckCircle, Clock, TrendingUp, LogOut, 
-  Activity, Shield, Award, Droplet, Flame 
+  Activity, Shield, Award, Droplet, Flame, PieChart as PieChartIcon, MapPin,
+  X, ExternalLink, User as UserIcon, Info
 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { 
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend
+} from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '../../components/shared/Button';
 import { StatCard } from '../../components/shared/StatCard';
@@ -12,7 +16,7 @@ import { Map } from '../../components/shared/Map';
 import { useAuthStore } from '../../stores/authStore';
 import { api, leakAPI } from '../../services/api';
 
-// --- Mock Data for AI Graph (as if generated from historical analysis) ---
+// --- Mock Data for AI Graph ---
 const aiFlowData = [
   { time: '00:00', confidence: 85, detections: 2 },
   { time: '04:00', confidence: 92, detections: 5 },
@@ -22,6 +26,8 @@ const aiFlowData = [
   { time: '20:00', confidence: 88, detections: 12 },
   { time: '24:00', confidence: 89, detections: 4 },
 ];
+
+const COLORS = ['#6366f1', '#06b6d4', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b'];
 
 export const AuthorityDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -34,6 +40,11 @@ export const AuthorityDashboard: React.FC = () => {
   
   const [isUpdating, setIsUpdating] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(new Date());
+  
+  const [selectedLeak, setSelectedLeak] = useState<any>(null);
+
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const BASE_URL = API_URL.replace('/api', '');
 
   // Real-Time Polling Engine
   useEffect(() => {
@@ -76,6 +87,18 @@ export const AuthorityDashboard: React.FC = () => {
       setLeaderboard(res.data.leaderboard || []);
     } catch (error) {
       console.error('Failed to fetch leaderboard');
+    }
+  };
+
+  const updateLeakStatus = async (id: string, status: string) => {
+    try {
+      setIsUpdating(true);
+      await api.patch(`/leaks/${id}/status`, { status, remarks: `Actioned via Nexus Control at ${new Date().toLocaleTimeString()}` });
+      await fetchCoreData();
+    } catch (error) {
+      console.error('Sovereign action failed:', error);
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -129,7 +152,7 @@ export const AuthorityDashboard: React.FC = () => {
                 <Shield size={22} className="text-white" />
               </div>
               <h1 className="text-3xl md:text-4xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">
-                Nexus Control
+                AquaGuard
               </h1>
             </div>
             <p className="text-slate-400 font-medium ml-1 flex items-center gap-2">
@@ -220,8 +243,72 @@ export const AuthorityDashboard: React.FC = () => {
                   address: leak.address,
                   status: leak.status,
                 }))}
-                height="400px"
+                height="450px"
               />
+            </div>
+          </div>
+
+          {/* New Section: Analytics Breakdown */}
+          <div className="space-y-6">
+            {/* Category Intelligence Pie */}
+            <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6">
+              <h2 className="text-base font-black text-slate-900 mb-1 flex items-center gap-2">
+                <PieChartIcon size={18} className="text-indigo-500" /> Source Distribution
+              </h2>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-4">Anomaly Origin Analysis</p>
+              
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: 'Pipe Burst', value: leaks.filter((l: any) => l.category === 'PIPE_BURST').length },
+                        { name: 'Tap Leak', value: leaks.filter((l: any) => l.category === 'TAP_LEAK').length },
+                        { name: 'Underground', value: leaks.filter((l: any) => l.category === 'UNDERGROUND').length },
+                        { name: 'Valve', value: leaks.filter((l: any) => l.category === 'VALVE_LEAK').length },
+                        { name: 'Meter', value: leaks.filter((l: any) => l.category === 'METER_LEAK').length },
+                        { name: 'Other', value: leaks.filter((l: any) => l.category === 'OTHER').length },
+                      ].filter(d => d.value > 0)}
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {[0,1,2,3,4,5].map((index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* SLA Response Readiness */}
+            <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6">
+               <h2 className="text-base font-black text-slate-900 mb-1 flex items-center gap-2">
+                 <Clock size={18} className="text-green-500" /> Response SLA
+               </h2>
+               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-4">Estimated Time to Resolution</p>
+               
+               <div className="space-y-3">
+                 {leaks.slice(0, 3).map((leak: any) => (
+                   <div key={leak.id} className="space-y-1">
+                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-tighter">
+                       <span className="text-slate-600 truncate max-w-[150px]">{leak.address}</span>
+                       <span className="text-indigo-600">{leak.estimatedDuration || 24}h target</span>
+                     </div>
+                     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                       <motion.div 
+                         initial={{ width: 0 }} 
+                         animate={{ width: `${Math.min(100, (leak.priorityScore || 50))}%` }} 
+                         className={`h-full ${leak.severity === 'CRITICAL' ? 'bg-red-500' : 'bg-indigo-500'}`}
+                       />
+                     </div>
+                   </div>
+                 ))}
+               </div>
             </div>
           </div>
 
@@ -295,83 +382,268 @@ export const AuthorityDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Priority Triage Queue based on Prisma Classifications */}
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 overflow-hidden relative">
-           <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-             <div>
-               <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                 <AlertTriangle className="text-red-500" /> Automated Prioritization Matrix
-               </h2>
-               <p className="text-sm text-slate-500 font-medium mt-1">Leaks automatically classified and sorted by risk vectors (severity x flow rate).</p>
-             </div>
-             <div className="bg-slate-100 rounded-xl p-1 flex font-bold text-xs">
-               <button className="px-4 py-2 bg-white rounded-lg shadow-sm text-slate-800">Critical Pipeline</button>
-               <button className="px-4 py-2 text-slate-500 hover:text-slate-700">All Nodes</button>
+        {/* Report Explorer: High-Resolution Data Grid */}
+        <div className="bg-white rounded-[40px] shadow-2xl border border-slate-200 overflow-hidden relative">
+           <div className="p-8 border-b border-slate-100">
+             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+               <div>
+                 <h2 className="text-3xl font-black text-slate-900 tracking-tighter flex items-center gap-3">
+                   <Activity className="text-indigo-600" /> Intelligence Ledger
+                 </h2>
+                 <p className="text-sm text-slate-500 font-bold uppercase tracking-widest mt-1">Full-Spectrum Leak Activity Explorer</p>
+               </div>
+               
+               <div className="flex items-center gap-3">
+                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-1 flex font-black text-[10px] uppercase tracking-widest shadow-inner">
+                   <button className="px-5 py-2.5 bg-white rounded-xl shadow-md text-indigo-600 border border-indigo-100">Recent Reports</button>
+                   <button className="px-5 py-2.5 text-slate-400 hover:text-slate-600 transition-all">Historical Archive</button>
+                 </div>
+                 <Button className="bg-indigo-600 hover:bg-indigo-700 rounded-2xl font-black text-xs uppercase tracking-widest px-6 py-3 shadow-xl shadow-indigo-500/30">
+                   Export Prisma Data
+                 </Button>
+               </div>
              </div>
            </div>
 
-           <div className="space-y-4">
-             <AnimatePresence>
-               {leaks.slice(0, 5).map((leak: any, index: number) => {
-                 const catStyle = getCategoryColor(leak.category);
-                 
-                 return (
-                   <motion.div 
-                     layout
-                     initial={{ opacity: 0, y: 20 }}
-                     animate={{ opacity: 1, y: 0 }}
-                     exit={{ opacity: 0, scale: 0.95 }}
-                     key={leak.id} 
-                     className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center p-4 border border-slate-100 rounded-2xl hover:shadow-lg hover:border-indigo-100 transition-all bg-white group"
-                   >
-                      {/* Priority Rank */}
-                      <div className="md:col-span-1 flex justify-center">
-                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl shadow-sm border ${index === 0 ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
-                           {index + 1}
-                        </div>
-                      </div>
-
-                      {/* Location & Meta */}
-                      <div className="md:col-span-5">
-                        <div className="font-bold text-slate-900 text-lg group-hover:text-indigo-600 transition-colors truncate">{leak.address}</div>
-                        <div className="text-xs text-slate-500 font-medium mt-1 flex flex-wrap items-center gap-2">
-                           <span className={`font-black uppercase tracking-wider ${leak.severity === 'CRITICAL' ? 'text-red-500 animate-pulse' : leak.severity === 'SEVERE' ? 'text-orange-500' : 'text-amber-500'}`}>
-                             {leak.severity}
-                           </span>
-                           <span className="text-slate-300">•</span>
-                           <span className="flex items-center gap-1 font-mono text-blue-500"><Droplet size={10} /> {leak.waterLossRate || 0} L/hr flow</span>
-                        </div>
-                      </div>
-
-                      {/* Prisma Classification Tag */}
-                      <div className="md:col-span-3 flex justify-start">
-                        <div className={`px-3 py-1.5 rounded-lg border text-xs font-black tracking-wider uppercase flex items-center gap-1.5 shadow-sm ${catStyle}`}>
-                           <Shield size={14} />
-                           {leak.category.replace('_', ' ')}
-                        </div>
-                      </div>
-
-                      {/* Score & Action */}
-                      <div className="md:col-span-3 flex items-center justify-end gap-4">
-                         <div className="text-right hidden sm:block">
-                            <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Algorithmic Score</p>
-                            <p className="text-xl font-black text-slate-800 font-mono">{leak.priorityScore}</p>
-                         </div>
-                         <Button className="font-extrabold shadow-lg shadow-indigo-500/30 bg-gradient-to-r from-indigo-600 to-blue-600 border-none px-6 rounded-xl hover:-translate-y-0.5 transition-transform">
-                           Dispatch
-                         </Button>
-                      </div>
-                   </motion.div>
-                 );
-               })}
-             </AnimatePresence>
-             
+           <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50/50 border-b border-slate-100">
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Threat Priority</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Evidence</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Geospatial Origin</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Classification</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Risk Vector</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Neural Score</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Sovereign Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  <AnimatePresence>
+                    {leaks.map((leak: any, index: number) => {
+                      const catStyle = getCategoryColor(leak.category);
+                      return (
+                        <motion.tr 
+                          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                          key={leak.id} 
+                          className="hover:bg-indigo-50/30 transition-all group"
+                        >
+                          <td className="p-6">
+                             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl shadow-sm border transition-transform group-hover:scale-110 ${index === 0 ? 'bg-red-500 text-white border-red-400 shadow-red-500/30 ring-4 ring-red-100' : 'bg-white text-slate-400 border-slate-200'}`}>
+                                {index + 1}
+                             </div>
+                          </td>
+                          <td className="p-6">
+                            <div 
+                              onClick={() => setSelectedLeak(leak)}
+                              className="w-16 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden cursor-pointer hover:ring-2 hover:ring-indigo-500 transition-all group/thumb relative"
+                            >
+                              {leak.photoUrl ? (
+                                <img src={leak.photoUrl.startsWith('http') ? leak.photoUrl : `${BASE_URL}${leak.photoUrl}`} alt="Leak" className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                  <Droplet size={18} />
+                                </div>
+                              )}
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center transition-opacity">
+                                <ExternalLink size={14} className="text-white" />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-6">
+                             <div className="font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors cursor-pointer" onClick={() => setSelectedLeak(leak)}>{leak.address}</div>
+                             <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 flex items-center gap-1.5"><MapPin size={10} /> {leak.latitude.toFixed(4)}, {leak.longitude.toFixed(4)}</div>
+                          </td>
+                         <td className="p-6">
+                            <div className={`px-4 py-2 rounded-xl border text-[10px] font-black tracking-[0.1em] uppercase flex items-center gap-2 shadow-sm w-max ${catStyle}`}>
+                               <Shield size={14} />
+                               {leak.category.replace('_', ' ')}
+                            </div>
+                         </td>
+                         <td className="p-6">
+                            <div className="flex flex-col gap-1.5">
+                               <div className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border-l-4 w-max ${leak.severity === 'CRITICAL' ? 'text-red-600 bg-red-50 border-red-500' : 'text-orange-600 bg-orange-50 border-orange-500'}`}>
+                                 {leak.severity}
+                               </div>
+                               <div className="text-[11px] font-mono font-bold text-blue-600 flex items-center gap-1"><Droplet size={12} /> {leak.waterLossRate || 0} L/HR</div>
+                            </div>
+                         </td>
+                         <td className="p-6 text-center">
+                            <div className="text-3xl font-black text-slate-800 font-mono tracking-tighter">{leak.priorityScore}</div>
+                            <div className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1">Confidence Flux</div>
+                         </td>
+                          <td className="p-6">
+                            <div className="flex flex-col gap-2">
+                              {leak.status === 'REPORTED' ? (
+                                <Button 
+                                  onClick={() => updateLeakStatus(leak.id, 'IN_PROGRESS')}
+                                  className="w-full font-black text-[10px] uppercase tracking-widest shadow-xl shadow-indigo-500/20 bg-gradient-to-r from-indigo-600 to-indigo-800 border-none px-6 py-4 rounded-2xl hover:-translate-y-1 transition-all group-hover:shadow-indigo-500/40"
+                                >
+                                  Neutralize Threat
+                                </Button>
+                              ) : leak.status === 'IN_PROGRESS' ? (
+                                <Button 
+                                  onClick={() => updateLeakStatus(leak.id, 'RESOLVED')}
+                                  className="w-full font-black text-[10px] uppercase tracking-widest shadow-xl shadow-green-500/20 bg-gradient-to-r from-green-600 to-emerald-800 border-none px-6 py-4 rounded-2xl hover:-translate-y-1 transition-all"
+                                >
+                                  System Resolved
+                                </Button>
+                              ) : (
+                                <div className="text-center py-4 bg-slate-50 rounded-2xl border border-slate-100 font-black text-[10px] uppercase tracking-widest text-slate-400 italic">
+                                  Mitigated
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                       </motion.tr>
+                     );
+                   })}
+                 </AnimatePresence>
+               </tbody>
+             </table>
              {leaks.length === 0 && (
-               <div className="text-center py-12 text-slate-400 font-bold">No active threats detected in grid.</div>
+               <div className="text-center py-24">
+                 <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-dashed border-slate-200">
+                   <Activity size={32} className="text-slate-300" />
+                 </div>
+                 <p className="text-slate-400 font-black uppercase tracking-[0.2em] text-xs">No anomalies detected in quadrant.</p>
+               </div>
              )}
            </div>
-        </div>
+         </div>
       </div>
+
+      {/* Detailed Leak Intelligence Modal */}
+      <AnimatePresence>
+        {selectedLeak && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 bg-slate-900/80 backdrop-blur-sm"
+            onClick={() => setSelectedLeak(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col md:flex-row relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button 
+                onClick={() => setSelectedLeak(null)}
+                className="absolute top-6 right-6 z-10 p-2 bg-white/10 hover:bg-slate-100 text-slate-400 hover:text-slate-900 rounded-full transition-all backdrop-blur-md"
+              >
+                <X size={24} />
+              </button>
+
+              {/* Media Section */}
+              <div className="w-full md:w-1/2 bg-slate-100 relative group/media">
+                {selectedLeak.photoUrl ? (
+                  <img 
+                    src={selectedLeak.photoUrl.startsWith('http') ? selectedLeak.photoUrl : `${BASE_URL}${selectedLeak.photoUrl}`} 
+                    alt="Leak Evidence" 
+                    className="w-full h-full object-cover min-h-[300px] md:min-h-[500px]"
+                  />
+                ) : (
+                  <div className="w-full h-full min-h-[300px] flex flex-col items-center justify-center text-slate-300 gap-4">
+                    <Droplet size={80} className="animate-pulse" />
+                    <p className="font-black uppercase tracking-widest text-xs">No Visual Evidence Provided</p>
+                  </div>
+                )}
+                <div className="absolute bottom-6 left-6 flex flex-wrap gap-2">
+                   <div className="px-4 py-2 bg-black/60 backdrop-blur-md text-white rounded-xl text-xs font-black uppercase tracking-widest border border-white/10">
+                     Confidence: {selectedLeak.aiClassification?.confidence?.toFixed(1) || 92}%
+                   </div>
+                </div>
+              </div>
+
+              {/* Data Section */}
+              <div className="w-full md:w-1/2 p-8 md:p-10 flex flex-col h-full max-h-[90vh] overflow-y-auto">
+                <div className="mb-8">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-600">
+                      <MapPin size={18} />
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600">Geospatial Origin</span>
+                  </div>
+                  <h2 className="text-3xl font-black text-slate-900 tracking-tight leading-tight mb-2">
+                    {selectedLeak.address}
+                  </h2>
+                  <p className="text-sm font-bold text-slate-400 italic">
+                    Coordinates: {selectedLeak.latitude.toFixed(6)}, {selectedLeak.longitude.toFixed(6)}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 mb-8">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Status</p>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${selectedLeak.status === 'REPORTED' ? 'bg-blue-500' : 'bg-green-500'}`}></div>
+                      <span className="text-sm font-black text-slate-700">{selectedLeak.status}</span>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Severity</p>
+                    <span className={`text-sm font-black ${selectedLeak.severity === 'CRITICAL' ? 'text-red-600' : 'text-orange-600'}`}>{selectedLeak.severity}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-6 mb-10 text-slate-600">
+                  <div>
+                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-900 mb-2 flex items-center gap-2">
+                      <Info size={14} className="text-indigo-500" /> Intelligence Notes
+                    </h3>
+                    <p className="text-sm leading-relaxed font-medium bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                      {selectedLeak.description || "No descriptive intelligence provided by the reporter. Relying on visual and geospatial analysis."}
+                    </p>
+                  </div>
+
+                  {selectedLeak.landmark && (
+                    <div>
+                      <h3 className="text-xs font-black uppercase tracking-widest text-slate-900 mb-2">Ref. Landmark</h3>
+                      <p className="text-sm font-bold text-indigo-600">{selectedLeak.landmark}</p>
+                    </div>
+                  )}
+
+                  <div className="pt-6 border-t border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                        <UserIcon size={20} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Reporter</p>
+                        <p className="text-sm font-bold text-slate-900">{selectedLeak.reporter?.name || "Anonymous Guardian"}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-auto pt-6 flex gap-3">
+                  <Button 
+                    variant="secondary" 
+                    className="flex-1 py-4 font-black uppercase tracking-widest text-xs rounded-2xl"
+                    onClick={() => setSelectedLeak(null)}
+                  >
+                    Back to Grid
+                  </Button>
+                  {selectedLeak.status === 'REPORTED' && (
+                    <Button 
+                      onClick={() => {
+                        updateLeakStatus(selectedLeak.id, 'IN_PROGRESS');
+                        setSelectedLeak(null);
+                      }}
+                      className="flex-[2] py-4 bg-indigo-600 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-xl shadow-indigo-500/20"
+                    >
+                      Process & Dispatch
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

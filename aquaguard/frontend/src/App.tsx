@@ -9,6 +9,8 @@ import { AuthorityDashboard } from './pages/authority/Dashboard';
 import { Leaderboard } from './pages/citizen/Leaderboard';
 import { LeakDetail } from './pages/citizen/LeakDetail';
 import { Profile } from './pages/citizen/Profile';
+import { Leakage } from './pages/citizen/Leakage';
+import { Droplet } from 'lucide-react';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode; allowedRoles?: string[] }> = ({ children, allowedRoles }) => {
   const { isAuthenticated, user } = useAuthStore();
@@ -24,8 +26,9 @@ const Navbar: React.FC = () => {
   
   const navItems = [
     { path: '/citizen/dashboard', icon: Home, label: 'Home' },
-    { path: '/citizen/leaderboard', icon: Trophy, label: 'Leaders' },
+    { path: '/citizen/leakage', icon: Droplet, label: 'Board' },
     { path: '/citizen/report', icon: Plus, label: 'Report', highlight: true },
+    { path: '/citizen/leaderboard', icon: Trophy, label: 'Leaders' },
     { path: '/citizen/profile', icon: User, label: 'Profile' }
   ];
 
@@ -64,6 +67,7 @@ const DesktopSidebar: React.FC = () => {
 
   const navItems = [
     { path: '/citizen/dashboard', icon: Home, label: 'Dashboard' },
+    { path: '/citizen/leakage', icon: Droplet, label: 'Leakage Board' },
     { path: '/citizen/report', icon: Plus, label: 'Report Leak' },
     { path: '/citizen/leaderboard', icon: Trophy, label: 'Leaderboard' },
     { path: '/citizen/profile', icon: User, label: 'Profile' }
@@ -150,6 +154,7 @@ export default function App() {
           
           {/* Citizen Routes */}
           <Route path="/citizen/dashboard" element={<ProtectedRoute allowedRoles={['CITIZEN']}><CitizenDashboard /></ProtectedRoute>} />
+          <Route path="/citizen/leakage" element={<ProtectedRoute allowedRoles={['CITIZEN']}><Leakage /></ProtectedRoute>} />
           <Route path="/citizen/report" element={<ProtectedRoute allowedRoles={['CITIZEN']}><ReportLeak /></ProtectedRoute>} />
           <Route path="/citizen/leaderboard" element={<ProtectedRoute allowedRoles={['CITIZEN']}><Leaderboard /></ProtectedRoute>} />
           <Route path="/citizen/leak/:id" element={<ProtectedRoute allowedRoles={['CITIZEN']}><LeakDetail /></ProtectedRoute>} />
