@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   AlertTriangle, CheckCircle, Clock, TrendingUp, LogOut, 
   Activity, Shield, Award, Droplet, Flame, PieChart as PieChartIcon, MapPin,
-  X, ExternalLink, User as UserIcon, Info
+  X, ExternalLink, User as UserIcon, Info, Star, Users as UsersIcon, ChevronRight
 } from 'lucide-react';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -28,6 +28,14 @@ const aiFlowData = [
 ];
 
 const COLORS = ['#6366f1', '#06b6d4', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b'];
+
+const MOCK_CREWS = [
+  { id: 'c1', name: 'Alpha Squad', members: 4, rating: 5.0, exp: 'High Severity' },
+  { id: 'c2', name: 'Beta Team', members: 3, rating: 4.5, exp: 'Moderate' },
+  { id: 'c3', name: 'Metro Fixers', members: 5, rating: 4.8, exp: 'General' },
+  { id: 'c4', name: 'Delta Crew', members: 2, rating: 4.0, exp: 'Minor Leaks' },
+  { id: 'c5', name: 'Echo Specialists', members: 4, rating: 4.2, exp: 'Underground' },
+];
 
 export const AuthorityDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -90,11 +98,12 @@ export const AuthorityDashboard: React.FC = () => {
     }
   };
 
-  const updateLeakStatus = async (id: string, status: string, e?: React.MouseEvent) => {
+  const updateLeakStatus = async (id: string, status: string, e?: React.MouseEvent, customRemarks?: string) => {
     e?.stopPropagation(); // Prevent modal opening if action clicked from grid directly
     try {
       setIsUpdating(true);
-      await api.patch(`/leaks/${id}/status`, { status, remarks: `Status advanced to ${status} via Nexus Control.` });
+      const remarks = customRemarks || `Status advanced to ${status} via Nexus Control.`;
+      await api.patch(`/leaks/${id}/status`, { status, remarks });
       // Instant Local UI update to remove delay feeling
       setLeaks(prev => prev.map(l => l.id === id ? { ...l, status } : l));
       if (selectedLeak && selectedLeak.id === id) {
@@ -474,68 +483,120 @@ export const AuthorityDashboard: React.FC = () => {
               </div>
 
               {/* Data Section */}
-              <div className="w-full md:w-1/2 p-5 md:p-8 flex flex-col overflow-y-auto">
-                <div className="mb-4 md:mb-6">
+              <div className="w-full md:w-1/2 p-5 md:p-8 flex flex-col overflow-y-auto bg-white">
+                <div className="mb-4">
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">Location Signature</span>
                   </div>
                   <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight leading-snug mb-1">
                     {selectedLeak.address}
                   </h2>
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-1">
+                    <MapPin size={12} className="text-slate-400" />
+                    LAT: {selectedLeak.latitude.toFixed(6)} | LNG: {selectedLeak.longitude.toFixed(6)}
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Status</p>
-                    <span className="text-xs font-black text-slate-700">{selectedLeak.status}</span>
-                  </div>
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Vector Scale</p>
                     <span className={`text-xs font-black ${selectedLeak.severity === 'CRITICAL' ? 'text-red-600' : 'text-orange-600'}`}>{selectedLeak.severity}</span>
                   </div>
-                </div>
-
-                <div className="space-y-4 md:space-y-6 mb-8 flex-1">
-                  <div>
-                    <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-900 mb-1.5 flex items-center gap-1.5">
-                      <Info size={12} className="text-indigo-500" /> Operator Remarks
-                    </h3>
-                    <p className="text-xs md:text-sm leading-relaxed font-medium bg-slate-50 p-3 md:p-4 rounded-xl md:rounded-2xl border border-slate-100 text-slate-600">
-                      {selectedLeak.description || "System flagged without verbal context."}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
-                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                      <UserIcon size={14} />
-                    </div>
-                    <div>
-                      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Dispatch Requestor</p>
-                      <p className="text-xs md:text-sm font-bold text-slate-900">{selectedLeak.reporter?.name || "System Automated"}</p>
-                    </div>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Status</p>
+                    <span className="text-xs font-black text-slate-700">{selectedLeak.status}</span>
                   </div>
                 </div>
 
-                <div className="mt-auto pt-4 flex flex-wrap gap-2 md:gap-3">
-                  <Button variant="secondary" className="flex-1 py-3 text-[10px] uppercase font-black tracking-widest rounded-xl" onClick={() => setSelectedLeak(null)}>
-                    Close
-                  </Button>
-                  
-                  {selectedLeak.status === 'REPORTED' && (
-                    <Button 
-                      onClick={() => { updateLeakStatus(selectedLeak.id, 'IN_PROGRESS'); setSelectedLeak(null); }}
-                      className="flex-[1.5] py-3 bg-amber-500 hover:bg-amber-600 border-none text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-amber-500/20"
-                    >
-                      Acknowledge
-                    </Button>
-                  )}
-                  {(selectedLeak.status === 'REPORTED' || selectedLeak.status === 'IN_PROGRESS') && (
-                    <Button 
-                      onClick={() => { updateLeakStatus(selectedLeak.id, 'RESOLVED'); setSelectedLeak(null); }}
-                      className="flex-[2] py-3 bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-500/20"
-                    >
-                      Neutralize Fault
-                    </Button>
-                  )}
+                {/* Tactical Workflow Module */}
+                <div className="flex-1 flex flex-col border-t border-slate-100 pt-5">
+                  <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-900 mb-4 flex items-center gap-1.5">
+                    <Activity size={12} className="text-indigo-500" /> Dispatch Progress
+                  </h3>
+
+                  {/* Progress Visualizer */}
+                  <div className="flex items-center justify-between mb-6 relative">
+                    <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-slate-100 -z-10 -translate-y-1/2"></div>
+                    {['REPORTED', 'IN_PROGRESS', 'RESOLVED'].map((step) => {
+                      const isActive = 
+                        (step === 'REPORTED') || 
+                        (step === 'IN_PROGRESS' && (selectedLeak.status === 'IN_PROGRESS' || selectedLeak.status === 'RESOLVED')) ||
+                        (step === 'RESOLVED' && selectedLeak.status === 'RESOLVED');
+                      return (
+                        <div key={step} className="flex flex-col items-center gap-1 bg-white px-2">
+                           <div className={`w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${isActive ? 'border-indigo-600 bg-indigo-50 text-indigo-600' : 'border-slate-200 bg-white text-slate-300'}`}>
+                              {isActive ? <CheckCircle size={12} /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-300"></div>}
+                           </div>
+                           <span className={`text-[8px] font-black uppercase tracking-widest ${isActive ? 'text-indigo-900' : 'text-slate-400'}`}>
+                             {step === 'REPORTED' ? 'In Review' : step === 'IN_PROGRESS' ? 'In Progress' : 'Completed'}
+                           </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Contextual Action Blocks based on Status */}
+                  <div className="flex-1 flex flex-col justify-end">
+                    {selectedLeak.status === 'REPORTED' && (
+                      <div className="mt-2 space-y-3 relative">
+                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Assign Extraction Crew:</p>
+                        <div className="space-y-2 max-h-[160px] overflow-y-auto pr-1">
+                          {MOCK_CREWS.map(crew => (
+                            <div key={crew.id} className="group border border-slate-200 rounded-xl p-3 flex items-center justify-between hover:border-indigo-500 hover:bg-indigo-50/50 cursor-pointer transition-all">
+                              <div>
+                                <h4 className="text-xs font-black text-slate-800">{crew.name}</h4>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <span className="flex items-center gap-0.5 text-[9px] font-bold text-amber-500">
+                                    <Star size={10} className="fill-amber-500" /> {crew.rating}
+                                  </span>
+                                  <span className="flex items-center gap-0.5 text-[9px] font-bold text-slate-500">
+                                    <UsersIcon size={10} /> {crew.members} mbrs
+                                  </span>
+                                  <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[8px] font-black uppercase text-slate-500">
+                                    {crew.exp}
+                                  </span>
+                                </div>
+                              </div>
+                              <Button 
+                                onClick={(e) => updateLeakStatus(selectedLeak.id, 'IN_PROGRESS', e, `Assigned to ${crew.name}`)}
+                                className="scale-90 group-hover:bg-indigo-600 group-hover:text-white bg-slate-100 text-slate-600 border-none shadow-none text-[10px] uppercase font-black px-3 py-1.5 rounded-lg"
+                              >
+                                Deploy
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedLeak.status === 'IN_PROGRESS' && (
+                      <div className="bg-indigo-50/50 border border-indigo-100 p-5 rounded-2xl text-center flex flex-col items-center gap-4 mt-auto">
+                        <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-indigo-500 shadow-sm">
+                          <Activity size={20} className="animate-pulse" />
+                        </div>
+                        <div>
+                           <p className="text-xs font-black text-indigo-900 mb-1 tracking-tight">Crew is currently extracting.</p>
+                           <p className="text-[10px] font-bold text-indigo-600/70 uppercase tracking-widest">{selectedLeak.description || 'Awaiting manual resolution...'}</p>
+                        </div>
+                        <Button 
+                          onClick={(e) => updateLeakStatus(selectedLeak.id, 'RESOLVED', e)}
+                          className="w-full py-4 text-xs tracking-widest uppercase font-black rounded-xl bg-green-500 hover:bg-green-600 shadow-[0_0_15px_rgba(34,197,94,0.3)] text-white border-none mt-2 flex items-center justify-center gap-2"
+                        >
+                          <CheckCircle size={16} /> Mark Neutralized & Completed
+                        </Button>
+                      </div>
+                    )}
+
+                    {selectedLeak.status === 'RESOLVED' && (
+                      <div className="bg-green-50/50 border border-green-100 p-5 rounded-2xl text-center flex flex-col items-center gap-2 mt-auto">
+                         <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-2">
+                           <CheckCircle size={24} />
+                         </div>
+                         <h4 className="text-sm font-black text-green-900">Task Successfully Neutralized</h4>
+                         <p className="text-[10px] font-bold text-green-700/70 uppercase tracking-widest">Archived to Historical Ledger</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </motion.div>

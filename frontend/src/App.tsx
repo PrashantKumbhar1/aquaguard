@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
-import { Home, Trophy, Plus, User } from 'lucide-react';
+import { Home as HomeIcon, Trophy, Plus, User } from 'lucide-react';
 import { useAuthStore } from './stores/authStore';
 import { Login } from './pages/Login';
 import { ReportLeak } from './pages/citizen/ReportLeak';
@@ -10,6 +10,7 @@ import { Leaderboard } from './pages/citizen/Leaderboard';
 import { LeakDetail } from './pages/citizen/LeakDetail';
 import { Profile } from './pages/citizen/Profile';
 import { Leakage } from './pages/citizen/Leakage';
+import { Home } from './pages/Home';
 import { Droplet } from 'lucide-react';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode; allowedRoles?: string[] }> = ({ children, allowedRoles }) => {
@@ -25,7 +26,7 @@ const Navbar: React.FC = () => {
   const location = useLocation();
   
   const navItems = [
-    { path: '/citizen/dashboard', icon: Home, label: 'Home' },
+    { path: '/citizen/dashboard', icon: HomeIcon, label: 'Home' },
     { path: '/citizen/leakage', icon: Droplet, label: 'Board' },
     { path: '/citizen/report', icon: Plus, label: 'Report', highlight: true },
     { path: '/citizen/leaderboard', icon: Trophy, label: 'Leaders' },
@@ -66,7 +67,7 @@ const DesktopSidebar: React.FC = () => {
   const { user } = useAuthStore();
 
   const navItems = [
-    { path: '/citizen/dashboard', icon: Home, label: 'Dashboard' },
+    { path: '/citizen/dashboard', icon: HomeIcon, label: 'Dashboard' },
     { path: '/citizen/leakage', icon: Droplet, label: 'Leakage Board' },
     { path: '/citizen/report', icon: Plus, label: 'Report Leak' },
     { path: '/citizen/leaderboard', icon: Trophy, label: 'Leaderboard' },
@@ -165,7 +166,7 @@ export default function App() {
           <Route path="/authority/dashboard" element={<ProtectedRoute allowedRoles={['AUTHORITY', 'ADMIN']}><AuthorityDashboard /></ProtectedRoute>} />
 
           {/* Fallbacks */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/" element={<Home />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </AppLayout>

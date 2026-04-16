@@ -5,7 +5,7 @@ import { ArrowLeft, MapPin, Clock, Droplets, ThumbsUp, AlertTriangle, CheckCircl
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '../../components/shared/Button';
 import { Map } from '../../components/shared/Map';
-import { leakAPI } from '../../services/api';
+import { leakAPI, api } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 
 export const LeakDetail: React.FC = () => {
