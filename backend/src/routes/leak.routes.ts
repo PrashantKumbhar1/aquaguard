@@ -16,6 +16,7 @@ router.get('/', LeakController.getLeaks);
 router.get('/my', LeakController.getMyLeaks);
 router.get('/:id', LeakController.getLeakById);
 router.post('/:id/upvote', LeakController.upvoteLeak);
+router.post('/:id/downvote', LeakController.downvoteLeak);
 router.post('/:id/comment', LeakController.addComment);
 router.patch('/:id/status', LeakController.updateStatus);
 

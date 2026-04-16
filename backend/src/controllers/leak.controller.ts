@@ -107,6 +107,18 @@ export class LeakController {
     }
   }
 
+  static async downvoteLeak(req: Request, res: Response) {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+      const { id } = req.params;
+      
+      await LeakService.downvoteLeak(id, req.user.userId);
+      res.json({ success: true, message: 'Downvote registered.' });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Error casting downvote' });
+    }
+  }
+
   static async addComment(req: Request, res: Response) {
     try {
       if (!req.user) return res.status(401).json({ error: 'Unauthorized' });

@@ -248,11 +248,25 @@ export class LeakService {
       include: {
         reporter: { select: { id: true, name: true, points: true } },
         cluster: true,
-        _count: { select: { upvotes: true, comments: true } }
+        _count: { select: { upvotes: true, comments: true, downvotes: true } }
       },
       orderBy: { priorityScore: 'desc' },
       take: filters.limit || 50
     });
+  }
+
+  static async downvoteLeak(leakId: string, userId: string) {
+    const existing = await prisma.leakDownvote.findUnique({
+      where: { leakId_userId: { leakId, userId } }
+    });
+
+    if (existing) throw new Error('Already downvoted this report');
+
+    await prisma.leakDownvote.create({
+      data: { leakId, userId }
+    });
+
+    return { success: true };
   }
 
   static async upvoteLeak(leakId: string, userId: string) {
@@ -284,6 +298,7 @@ export class LeakService {
         reporter: { select: { id: true, name: true, points: true, trustScore: true } },
         cluster: { include: { leaks: true } },
         upvotes: { include: { user: { select: { id: true, name: true } } } },
+        downvotes: { include: { user: { select: { id: true, name: true } } } },
         comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' } },
         statusHistory: { orderBy: { createdAt: 'desc' } }
       }

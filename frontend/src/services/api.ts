@@ -54,5 +54,6 @@ export const leakAPI = {
     api.get('/leaks', { params }),
   getMyLeaks: () => api.get('/leaks/my'),
   getLeakById: (id: string) => api.get(`/leaks/${id}`),
-  upvoteLeak: (id: string) => api.post(`/leaks/${id}/upvote`)
+  upvoteLeak: (id: string) => api.post(`/leaks/${id}/upvote`),
+  downvoteLeak: (id: string) => api.post(`/leaks/${id}/downvote`)
 };
